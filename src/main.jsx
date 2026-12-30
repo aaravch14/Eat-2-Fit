@@ -1,3 +1,6 @@
+import { Checkout, Receipt, MapPin } from "./Checkout";
+import { cafe } from "./quote";
+const gateway = import.meta.env.VITE_GATEWAY === "test";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -214,11 +217,14 @@ function App() {
   const dialog = useRef();
   const { bag, fav, credits, orders, coupon } = user;
   const { day, key: date } = today(now);
-  const menu = all.filter((d) => d.days.includes(day));
+  const [pin, setPin] = useState(null);
+  const menu = all
+    .filter((d) => d.days.includes(day))
+    .map((d) => ({ ...d, price: d.price * (day === 5 ? 0.5 : 1) }));
   const items = menu.filter((d) => bag[d.name]);
   const count = items.reduce((n, d) => n + bag[d.name], 0);
   const total = items.reduce((n, d) => n + bag[d.name] * d.price * 100, 0);
-  const cost = bill(total, coupon, credits, use);
+  const cost = bill(total, coupon && !gateway, credits, use && !gateway);
   const selected = typeof panel === "object" ? panel : null;
   const update = (patch) => save((u) => ({ ...u, ...patch }));
   useEffect(() => {
@@ -261,7 +267,7 @@ function App() {
       </button>
     );
   }
-  function place() {
+  function place(payment) {
     if (!items.length || today().key !== date) {
       tick(new Date());
       return;
@@ -270,6 +276,16 @@ function App() {
       date,
       details: items.map((d) => bag[d.name] + " × " + d.name).join(", "),
       ...cost,
+      ...payment,
+      lines: items.map(
+        (d) =>
+          bag[d.name] +
+          " × " +
+          d.name +
+          " " +
+          money(d.price * 100 * bag[d.name]) +
+          (day === 5 ? " (50% off)" : ""),
+      ),
     };
     update({
       orders: [order, ...orders],
@@ -378,10 +394,18 @@ function App() {
             </div>
           </section>
         )}
+        <div className="perks">
+          <b>
+            {day === 5
+              ? "Today · Half price on every dish"
+              : "Friday special · 50% off all dishes"}
+          </b>
+          <button onClick={() => show("Find us")}>⌖ Map & contact ↗</button>
+        </div>
         {page === "Orders" ? (
           <>
             <h2>My orders</h2>
-            <p>Demo orders saved on this browser.</p>
+            <p>Test orders saved on this browser.</p>
             {!orders.length && (
               <button className="pill" onClick={() => navigate("Menu")}>
                 Browse today’s menu
@@ -394,6 +418,7 @@ function App() {
                 </b>
                 <p>{o.details}</p>Earned {money(o.earned)} · Used{" "}
                 {money(o.spent)}
+                {o.id && <Receipt o={o} />}
               </div>
             ))}
           </>
@@ -564,6 +589,27 @@ function App() {
               </button>
             </>
           )}
+          {panel === "Find us" && (
+            <>
+              <MapPin pin={pin} set={set} />
+              <p>
+                {cafe.phone ? (
+                  <a href={"tel:" + cafe.phone}>Call café · {cafe.phone}</a>
+                ) : (
+                  "Café · +91 00000 00000 (placeholder only)"
+                )}
+              </p>
+            </>
+          )}
+          {panel === "Checkout" && (
+            <Checkout
+              cost={cost}
+              count={count}
+              place={place}
+              bag={bag}
+              back={() => show("My bag")}
+            />
+          )}
           {panel === "My bag" &&
             (!count ? (
               <>
@@ -585,7 +631,7 @@ function App() {
                     {qty(d)}
                   </div>
                 ))}
-                {!orders.length && !coupon && (
+                {!gateway && !orders.length && !coupon && (
                   <button
                     className="pill"
                     onClick={() => show("Welcome offer")}
@@ -596,12 +642,12 @@ function App() {
                 <p className="line">
                   Subtotal <b>{money(total)}</b>
                 </p>
-                {coupon && (
+                {!gateway && coupon && (
                   <p className="line">
                     WELCOME10 <b>−{money(cost.discount)}</b>
                   </p>
                 )}
-                {credits > 0 && (
+                {!gateway && credits > 0 && (
                   <label className="row">
                     <input
                       type="checkbox"
@@ -619,14 +665,14 @@ function App() {
                 <p className="muted">
                   Simulation only. No payment or food delivery.
                 </p>
-                <button className="primary" onClick={place}>
-                  Place demo order
+                <button className="primary" onClick={() => show("Checkout")}>
+                  Continue to checkout
                 </button>
               </>
             ))}
           {panel === "Order complete" && (
             <>
-              <BadgeCheck size={46} />
+              <Receipt o={orders[0]} />
               <p>
                 Demo order recorded. You earned {money(orders[0].earned)} in
                 credits.

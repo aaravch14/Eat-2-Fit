@@ -736,3 +736,73 @@ canvas {
     transition: none !important;
   }
 }
+.perks,
+.eta {
+  background: #e7f3d9;
+  color: #143d2d;
+  border-radius: 18px;
+  padding: 16px 20px;
+  margin: 20px 0;
+}
+.perks,
+.modes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.perks button,
+.loc,
+details a {
+  font-weight: 700;
+  text-decoration: underline;
+  color: #146043;
+}
+.loc {
+  margin: 15px 6px 15px 0;
+}
+.checkout fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.modes button {
+  flex: 1;
+  background: #edf2ea;
+  padding: 12px 5px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+.modes button[aria-pressed="true"] {
+  background: #143d2d;
+  color: white;
+}
+.checkout select,
+.checkout input {
+  display: block;
+  font: inherit;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccd7ca;
+  background: white;
+  border-radius: 14px;
+  margin: 15px 0;
+}
+.eta strong {
+  font-size: 28px;
+  letter-spacing: -1px;
+}
+.checkout button:disabled {
+  opacity: 0.55;
+}
+details {
+  padding: 14px 0;
+  border-block: 1px dashed #94ac98;
+  margin: 12px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+}

@@ -23,3 +23,41 @@ test("discount, credit and redemption in paise", () => {
 });
 test("Indian midnight", () =>
   assert.equal(today(new Date("2026-01-01T18:30Z")).key, "2026-01-02"));
+import { distance, shipping, cafe } from "./src/quote.js";
+test("delivery radius and threshold", () => {
+  assert.equal(distance(cafe.pin), 0);
+  assert.equal(shipping(100000, 10), 4900);
+  assert.equal(shipping(100001, 1), 0);
+  assert.throws(() => shipping(100001, 10.01));
+  assert.throws(() => shipping(110000, distance(null)));
+});
+import handler from "./api/payment.js";
+import { createHmac } from "node:crypto";
+test("sandbox rejects invalid proofs and requires captured payment", async (t) => {
+  process.env.RAZORPAY_KEY_ID = "rzp_test_mock";
+  process.env.RAZORPAY_KEY_SECRET = "mock";
+  const id = "order_123",
+    pid = "pay_123",
+    due = 22900;
+  const proof = { razorpay_payment_id: pid, razorpay_signature: "invalid" };
+  const run = () =>
+    handler(
+      { method: "POST", body: { id, proof, due } },
+      { status: (code) => ({ end: () => code }), json: (x) => x },
+    );
+  assert.equal(await run(), 400);
+  proof.razorpay_signature = createHmac("sha256", "mock")
+    .update(id + "|" + pid)
+    .digest("hex");
+  const p = {
+    order_id: id,
+    amount: due,
+    currency: "INR",
+    method: "upi",
+    status: "authorized",
+  };
+  t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: () => p }));
+  assert.equal(await run(), 400);
+  p.status = "captured";
+  assert.equal((await run()).id, pid);
+});
