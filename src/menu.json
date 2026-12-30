@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Paneer Salad",
+    "price": 229,
+    "veg": true,
+    "ingredients": "100 g grilled paneer, lettuce, cucumber, tomato, onion, capsicum, lemon juice, fresh herbs, black pepper",
+    "kcal": 360,
+    "macros": [22, 16, 24, 4],
+    "days": [0, 1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "Grilled Chicken Wrap",
+    "price": 229,
+    "veg": false,
+    "ingredients": "100 g grilled chicken breast, whole-wheat tortilla, lettuce, tomato, cucumber, onion, Greek yogurt dressing, herbs and spices",
+    "kcal": 390,
+    "macros": [32, 35, 13, 5],
+    "days": [0, 1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "Chicken Salad",
+    "price": 249,
+    "veg": false,
+    "ingredients": "120 g grilled chicken breast, lettuce, cucumber, tomato, onion, carrot, lemon juice, black pepper, 1 tsp olive oil",
+    "kcal": 320,
+    "macros": [35, 14, 13, 5],
+    "days": [0, 1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "Chickpea Salad",
+    "price": 169,
+    "veg": true,
+    "ingredients": "120 g boiled chickpeas, cucumber, tomato, onion, carrot, coriander, lemon juice, black pepper, 1 tsp olive oil",
+    "kcal": 310,
+    "macros": [14, 42, 9, 10],
+    "days": [0, 1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "Egg Omelette",
+    "price": 129,
+    "veg": false,
+    "ingredients": "3 eggs, onion, tomato, capsicum, fresh herbs, black pepper, salt, 1 tsp olive oil",
+    "kcal": 280,
+    "macros": [20, 8, 18, 2],
+    "days": [0, 1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "Grilled Fish Salad",
+    "price": 299,
+    "veg": false,
+    "ingredients": "150 g grilled fish, lettuce, cucumber, tomato, onion, lemon juice, fresh herbs, black pepper, 1 tsp olive oil",
+    "kcal": 300,
+    "macros": [34, 12, 13, 4],
+    "days": [0, 1, 2, 3, 4, 5, 6]
+  }
+]
