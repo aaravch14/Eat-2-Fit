@@ -1,4 +1,4 @@
-import { Checkout, Receipt, MapPin } from "./Checkout";
+import { Checkout, Receipt } from "./Checkout";
 import { cafe } from "./quote";
 const gateway = import.meta.env.VITE_GATEWAY === "test";
 import React, { useState, useEffect, useRef } from "react";
@@ -197,12 +197,42 @@ function Chat({ menu, open }) {
   useEffect(() => {
     end.current.scrollIntoView({ block: "nearest" });
   }, [messages]);
-  function ask(q) {
-    if (q.trim()) set([...messages, { q, ...answer(q, menu) }]);
+  const [busy, wait] = useState(false);
+  async function ask(q) {
+    q = q.trim();
+    if (!q || busy) return;
+    const local = answer(q, menu);
+    if (!local.general) return set([...messages, { q, ...local }]);
+    wait(true);
+    set([...messages, { q, text: "Thinking…" }]);
+    let text =
+      "General chat is offline. I can still show today’s menu and rewards.";
+    try {
+      if (location.protocol.startsWith("http")) {
+        const result = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q }),
+          signal: AbortSignal.timeout(14000),
+        });
+        if (result.ok) {
+          const data = await result.json();
+          if (typeof data.text === "string") text = data.text;
+        } else if (result.status === 429)
+          text = "Please wait a minute and try again.";
+      }
+    } catch {
+    } finally {
+      wait(false);
+      set([...messages, { q, text }]);
+    }
   }
   return (
     <>
-      <p>Hi! I’m Basil, your menu helper. What would you like today?</p>
+      <p>
+        Ask Basil about the menu or a general topic. General questions go to
+        Cloudflare when connected. Leave out private details.
+      </p>
       <div aria-live="polite">
         {messages.map(({ q, text, dishes }, i) => (
           <div key={i}>
@@ -225,7 +255,12 @@ function Chat({ menu, open }) {
       <div className="chatFoot">
         <div className="row">
           {["Veg", "Non-veg", "Vegan", "Keto"].map((t) => (
-            <button className="pill" key={t} onClick={() => ask(t)}>
+            <button
+              className="pill"
+              key={t}
+              disabled={busy}
+              onClick={() => ask(t)}
+            >
               {t}
             </button>
           ))}
@@ -240,11 +275,12 @@ function Chat({ menu, open }) {
         >
           <input
             name="q"
+            disabled={busy}
             aria-label="Question"
-            placeholder="Ask about the menu…"
+            placeholder="Ask Basil…"
             maxLength={180}
           />
-          <button className="round" aria-label="Send">
+          <button className="round" disabled={busy} aria-label="Send">
             <Send size={19} />
           </button>
         </form>
@@ -263,7 +299,7 @@ function App() {
   const dialog = useRef();
   const { bag, fav, credits, orders } = user;
   const { day, key: date } = today(now);
-  const [pin, setPin] = useState(null);
+
   const menu = all
     .filter((d) => d.days.includes(day))
     .map((d) => ({ ...d, price: d.price * (day === 5 ? 0.5 : 1) }));
@@ -328,6 +364,11 @@ function App() {
       details: items.map((d) => bag[d.name] + " × " + d.name).join(", "),
       ...cost,
       ...payment,
+      rows: items.map((d) => ({
+        name: d.name,
+        qty: bag[d.name],
+        unit: d.price * 100,
+      })),
       lines: items.map(
         (d) =>
           bag[d.name] +
@@ -464,7 +505,7 @@ function App() {
               ? "Today · Half price on every dish"
               : "Friday special · 50% off all dishes"}
           </b>
-          <button onClick={() => show("Find us")}>⌖ Map & contact ↗</button>
+          <button onClick={() => show("Find us")}>Café contact ↗</button>
         </div>
         {page === "Orders" ? (
           <>
@@ -668,7 +709,7 @@ function App() {
           )}
           {panel === "Find us" && (
             <>
-              <MapPin pin={pin} set={set} />
+              <p>{cafe.name}</p>
               <p>
                 {cafe.phone ? (
                   <a href={"tel:" + cafe.phone}>Call café · {cafe.phone}</a>

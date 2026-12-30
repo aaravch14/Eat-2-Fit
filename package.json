@@ -9,8 +9,8 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",
     "@fontsource-variable/dm-sans": "^6.0.2",
-    "leaflet": "^1.9.4",
     "lucide-react": "^1.97.0",
+    "pdf-lib": "^1.17.1",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

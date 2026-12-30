@@ -7,6 +7,12 @@ export function today(date = new Date()) {
 
 export function answer(question, menu) {
   const q = question.toLowerCase();
+  if (
+    /^(why |how (does|do i cook|is|are|can i make)|explain |what (is|are) (a |an |the difference|keto|vegan|protein|gst))/i.test(
+      q,
+    )
+  )
+    return { general: true };
   const non = /non[ -]?veg|non[ -]?vegetarian|meat|nonveg/.test(q);
   const veg = /veg|vegetarian/.test(q.replace(/non[ -]?veg\w*/g, ""));
   const term = [
@@ -28,9 +34,10 @@ export function answer(question, menu) {
     !q.includes("keto") &&
     !veg &&
     !non &&
-    !/menu|available|today|dish|options|food|eat|meal|serve/.test(q)
+    !/\b(menu|available|today|dishes?|options|food|eat|meals?|serve)\b/.test(q)
   )
     return {
+      general: true,
       text: "Ask me for today’s veg or non-veg dishes, a specific ingredient, or how credits work.",
     };
   const dishes = menu.filter(

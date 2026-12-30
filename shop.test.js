@@ -83,3 +83,43 @@ test("menu and previews", () => {
       menu.filter((d) => d[tag]),
     );
 });
+import { gst, receipt } from "./src/receipt.js";
+import chat from "./api/chat.js";
+test("inclusive GST balances with wallet and delivery", async () => {
+  const o = {
+    due: 7900,
+    spent: 5000,
+    fee: 0,
+    discount: 10000,
+    earned: 158,
+    id: "TEST",
+    method: "UPI",
+    date: "2026-01-01",
+    service: "Table 2",
+    rows: menu.map((d) => ({ name: d.name, qty: 1, unit: d.price * 100 })),
+  };
+  const t = gst(o);
+  assert.equal(t.taxable + t.central + t.state, 12900);
+  assert.equal(
+    Buffer.from(await receipt(o))
+      .subarray(0, 4)
+      .toString(),
+    "%PDF",
+  );
+});
+test("Cloudflare general question route", async (t) => {
+  assert.ok(answer("What is photosynthesis?", menu).general);
+  process.env.CLOUDFLARE_ACCOUNT_ID = "mock";
+  process.env.CLOUDFLARE_API_TOKEN = "mock";
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true,
+    json: () => ({ result: { response: "Hello" } }),
+  }));
+  assert.deepEqual(
+    await chat(
+      { method: "POST", headers: {}, body: { question: "Hi" } },
+      { setHeader() {}, json: (x) => x },
+    ),
+    { text: "Hello" },
+  );
+});

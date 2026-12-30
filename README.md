@@ -13,3 +13,8 @@ Before accepting money, add durable server orders tied to payment IDs, authentic
 
 ## Menu media
 Six original photos plus 44 recipe adaptations and sample images from https://dummyjson.com/recipes?limit=50 (dN.webp corresponds to https://cdn.dummyjson.com/recipe-images/N.webp). Preview MP4s are silent animated photo close-ups. Confirm media rights, final recipes, allergens and dietary labels before commercial use. Keto-style is a recipe category, not verified nutritional analysis. Prices are illustrative.
+
+## Basil and receipts
+Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Workers AI access) as server-only variables on the Eat-2-Fit Vercel project. Redeploy and test a general question using the deployed URL. Local development with API routes requires vercel dev. The downloadable HTML alone has no backend. The API sends only the general question to Workers AI. Add a gateway rate limit before public rollout because the built-in limit is per server instance.
+
+Orders include downloadable sample receipts. Prices include an illustrative Delhi 5% GST on food after discounts plus delivery, with wallet credit treated as payment. Verify tax treatment and registration before use. No map is required for delivery distance.

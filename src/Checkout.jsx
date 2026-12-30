@@ -1,76 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import React, { useState } from "react";
+import { gst, receipt } from "./receipt";
 import { cafe, distance, shipping } from "./quote";
 const rs = (n) => "₹" + (n / 100).toFixed(2);
-export function MapPin({ pin, set }) {
-  const ref = useRef(),
-    map = useRef(),
-    marker = useRef();
-  const [msg, say] = useState("");
-  useEffect(() => {
-    const m = (map.current = L.map(ref.current).setView(cafe.pin, 12));
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution:
-        '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
-    })
-      .on("tileerror", () => say("Map tiles unavailable. Try device location."))
-      .addTo(m);
-    L.circle(cafe.pin, {
-      radius: 10000,
-      color: "#147753",
-      fillOpacity: 0.07,
-    }).addTo(m);
-    L.circleMarker(cafe.pin, { color: "#16422e", fillOpacity: 1 })
-      .addTo(m)
-      .bindTooltip("Eat2Fit", { permanent: true });
-    m.on("click", (e) => set([e.latlng.lat, e.latlng.lng]));
-    requestAnimationFrame(() => {
-      if (ref.current) m.invalidateSize();
-    });
-    return () => m.remove();
-  }, []);
-  useEffect(() => {
-    if (pin) {
-      marker.current?.remove();
-      marker.current = L.circleMarker(pin, {
-        color: "#ed6933",
-        fillOpacity: 1,
-      }).addTo(map.current);
-      map.current.panTo(pin);
-    }
-  }, [pin]);
-  return (
-    <>
-      <p>
-        {cafe.name} · Tap your destination on the map. Map tiles load from
-        OpenStreetMap.
-      </p>
-      <div ref={ref} style={{ height: 210, borderRadius: 18 }} />
-      <button
-        type="button"
-        className="loc"
-        onClick={() =>
-          navigator.geolocation
-            ? navigator.geolocation.getCurrentPosition(
-                (p) => set([p.coords.latitude, p.coords.longitude]),
-                () => say("Location unavailable. Tap the map instead."),
-              )
-            : say("Tap the map instead.")
-        }
-      >
-        ◎ Use my location
-      </button>{" "}
-      {msg}
-      {pin && (
-        <b>
-          {distance(pin).toFixed(2)} km straight line ·{" "}
-          {distance(pin) <= 10 ? "In range" : "Outside 10 km"}
-        </b>
-      )}
-    </>
-  );
-}
 export function Checkout({ cost, place, count, back, bag }) {
   const [mode, choose] = useState("Dine-in"),
     [table, pick] = useState(""),
@@ -172,7 +103,36 @@ export function Checkout({ cost, place, count, back, bag }) {
         )}
         {delivery && (
           <>
-            <MapPin pin={pin} set={set} />
+            <p>{cafe.name}</p>
+            <button
+              type="button"
+              className="loc"
+              onClick={() =>
+                navigator.geolocation?.getCurrentPosition(
+                  (p) => set([p.coords.latitude, p.coords.longitude]),
+                  () => warn("Location unavailable. Try the sample location."),
+                  { timeout: 8000 },
+                )
+              }
+            >
+              Check my distance
+            </button>
+            <button
+              type="button"
+              className="loc"
+              onClick={() => {
+                warn("");
+                set([cafe.pin[0] + 0.02, cafe.pin[1]]);
+              }}
+            >
+              Use sample location
+            </button>
+            {pin && (
+              <p>
+                {km.toFixed(2)} km ·{" "}
+                {valid ? "In range" : "Outside delivery radius"}
+              </p>
+            )}
             <input
               required
               placeholder="Sample flat and street (demo only)"
@@ -227,7 +187,7 @@ export function Checkout({ cost, place, count, back, bag }) {
         <p>Test only · No charge or food dispatch. Use sample details.</p>
         {error}
         <button className="primary" disabled={!valid || busy}>
-          {valid ? "Test payment · " + rs(due) : "Select an in-range pin"}
+          {valid ? "Test payment · " + rs(due) : "Check delivery distance"}
         </button>
         <button type="button" className="loc" onClick={back}>
           Back to bag
@@ -237,6 +197,24 @@ export function Checkout({ cost, place, count, back, bag }) {
   );
 }
 export function Receipt({ o }) {
+  const [error, fail] = useState(false);
+  const { central, state } = gst(o);
+  async function download() {
+    try {
+      const url = URL.createObjectURL(
+        new Blob([await receipt(o)], { type: "application/pdf" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Eat2Fit-" + o.id + ".pdf";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      fail(true);
+    }
+  }
   const text = [
     "Eat2Fit • TEST RECEIPT — no charge",
     o.id,
@@ -249,17 +227,17 @@ export function Receipt({ o }) {
     "Test total " + rs(o.due) + " • " + o.method,
     "Estimated " + o.minutes + "–" + (o.minutes + 5) + " minutes",
     "Credits earned " + rs(o.earned),
+    "Included demo GST: " + rs(central + state),
+    "CGST 2.5% " + rs(central) + " · SGST 2.5% " + rs(state),
   ].join("\n");
   return (
     <details open>
       <summary>View receipt</summary>
       <pre style={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>{text}</pre>
-      <a
-        download={o.id + ".txt"}
-        href={"data:text/plain;charset=utf-8," + encodeURIComponent(text)}
-      >
-        Download bill ↓
-      </a>
+      <button className="primary" onClick={download}>
+        Download receipt (PDF) ↓
+      </button>
+      {error && <p>PDF unavailable. Please try again.</p>}
     </details>
   );
 }
