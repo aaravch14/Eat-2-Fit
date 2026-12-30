@@ -17,9 +17,9 @@ test("chat follows the available menu", () => {
 });
 test("discount, credit and redemption in paise", () => {
   const first = bill(22900, true, 0, false);
-  assert.equal(first.balance, 412);
-  assert.equal(bill(22900, false, first.balance, true).due, 22488);
-  assert.equal(bill(100, false, 412, true).balance, 312);
+  assert.equal(first.balance, 258);
+  assert.equal(bill(22900, false, first.balance, true).due, 22642);
+  assert.equal(bill(100, false, 258, true).balance, 158);
 });
 test("Indian midnight", () =>
   assert.equal(today(new Date("2026-01-01T18:30Z")).key, "2026-01-02"));
@@ -60,4 +60,26 @@ test("sandbox rejects invalid proofs and requires captured payment", async (t) =
   assert.equal(await run(), 400);
   p.status = "captured";
   assert.equal((await run()).id, pid);
+});
+test("first discount and scratch balance stack without negative totals", () => {
+  assert.deepEqual(bill(22900, true, 5000, true), {
+    discount: 10000,
+    spent: 5000,
+    due: 7900,
+    earned: 158,
+    balance: 158,
+  });
+  assert.equal(bill(6450, true, 5000, true).balance, 5000);
+});
+test("menu and previews", () => {
+  assert.equal(new Set(menu.map((d) => d.name)).size, 50);
+  for (const d of menu)
+    assert.ok(
+      readFileSync("src/clips/" + (d.image || d.name) + ".mp4").length > 1000,
+    );
+  for (const tag of ["vegan", "keto"])
+    assert.deepEqual(
+      answer(tag, menu).dishes,
+      menu.filter((d) => d[tag]),
+    );
 });

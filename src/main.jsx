@@ -22,7 +22,10 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Utensils,
-  ReceiptText,
+  Sprout,
+  Flame,
+  Play,
+  Pause,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import data from "./menu.json";
@@ -33,14 +36,64 @@ const photos = import.meta.glob("./images/*.webp", {
   eager: true,
   import: "default",
 });
+const clips = import.meta.glob("./clips/*.mp4", {
+  eager: true,
+  import: "default",
+});
+function Preview({ d, open }) {
+  const [playing, set] = useState(false);
+  const [hover, auto] = useState(false);
+  const active = playing || hover;
+  return (
+    <div
+      className="preview"
+      onMouseEnter={() => {
+        if (
+          matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)")
+            .matches
+        )
+          auto(true);
+      }}
+      onMouseLeave={() => {
+        auto(false);
+        set(false);
+      }}
+    >
+      <button className="photo" onClick={open} aria-label={"View " + d.name}>
+        <img loading="lazy" src={d.photo} alt="" />
+        {active && (
+          <video
+            autoPlay
+            muted
+            playsInline
+            loop
+            poster={d.photo}
+            src={clips["./clips/" + (d.image || d.name) + ".mp4"]}
+          />
+        )}
+      </button>
+      <button
+        className="watch"
+        aria-label={"Preview " + d.name}
+        aria-pressed={active}
+        onClick={() => {
+          auto(false);
+          set(!active);
+        }}
+      >
+        {active ? <Pause size={13} /> : <Play size={13} />} Preview
+      </button>
+    </div>
+  );
+}
 const all = data.map((d) => ({
   ...d,
-  photo: photos["./images/" + d.name + ".webp"],
+  photo: photos["./images/" + (d.image || d.name) + ".webp"],
 }));
 const money = (p) =>
   "₹" + (p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const key = "eat2fit-v2";
-const initial = { bag: {}, fav: [], credits: 0, orders: [], coupon: false };
+const initial = { bag: {}, fav: [], credits: 0, orders: [], walletGift: false };
 function load() {
   try {
     return JSON.parse(localStorage.getItem(key)) || initial;
@@ -78,7 +131,7 @@ function Scratch({ unlock }) {
   return (
     <>
       <div className="scratch">
-        <strong>10% OFF</strong>
+        <strong>₹50</strong>
         <canvas
           width="280"
           height="190"
@@ -95,21 +148,14 @@ function Scratch({ unlock }) {
 }
 function Offer({ unlock, claimed, done, close }) {
   const [stage, set] = useState("start");
-  if (done)
-    return (
-      <p>
-        The welcome offer has been used. You still earn 2% credits on every demo
-        order.
-      </p>
-    );
   if (claimed)
     return (
       <div className="center">
-        <h3>10% off unlocked!</h3>
-        <QRCodeSVG value="EAT2FIT-WELCOME10" size={144} />
+        <h3>₹50 added to your wallet!</h3>
+        <QRCodeSVG value="EAT2FIT-WALLET50" size={144} />
         <p>
-          WELCOME10 · Automatically applied to your bag. This demo QR contains
-          only the coupon code.
+          {!done && "Use it with ₹100 off your first order."} Any unused balance
+          stays in your wallet.
         </p>
         <button className="primary" onClick={close}>
           Back to menu
@@ -124,7 +170,7 @@ function Offer({ unlock, claimed, done, close }) {
         set("scratch");
       }}
     >
-      <p>Scratch to reveal a guaranteed 10% off your first demo order.</p>
+      <p>Scratch to reveal a guaranteed ₹50 in wallet credits.</p>
       <label>
         Mobile number (+91)
         <input
@@ -178,7 +224,7 @@ function Chat({ menu, open }) {
       </div>
       <div className="chatFoot">
         <div className="row">
-          {["Veg", "Non-veg", "Today’s menu"].map((t) => (
+          {["Veg", "Non-veg", "Vegan", "Keto"].map((t) => (
             <button className="pill" key={t} onClick={() => ask(t)}>
               {t}
             </button>
@@ -212,10 +258,10 @@ function App() {
     [panel, show] = useState(""),
     [diet, filter] = useState("All dishes"),
     [search, type] = useState(""),
-    [use, redeem] = useState(false),
+    [use, redeem] = useState(true),
     [now, tick] = useState(new Date());
   const dialog = useRef();
-  const { bag, fav, credits, orders, coupon } = user;
+  const { bag, fav, credits, orders } = user;
   const { day, key: date } = today(now);
   const [pin, setPin] = useState(null);
   const menu = all
@@ -224,7 +270,12 @@ function App() {
   const items = menu.filter((d) => bag[d.name]);
   const count = items.reduce((n, d) => n + bag[d.name], 0);
   const total = items.reduce((n, d) => n + bag[d.name] * d.price * 100, 0);
-  const cost = bill(total, coupon && !gateway, credits, use && !gateway);
+  const cost = bill(
+    total,
+    !orders.length && !gateway,
+    credits,
+    use && !gateway,
+  );
   const selected = typeof panel === "object" ? panel : null;
   const update = (patch) => save((u) => ({ ...u, ...patch }));
   useEffect(() => {
@@ -291,9 +342,8 @@ function App() {
       orders: [order, ...orders],
       bag: {},
       credits: cost.balance,
-      coupon: false,
     });
-    redeem(false);
+    redeem(true);
     show("Order complete");
   }
   function navigate(t) {
@@ -306,7 +356,12 @@ function App() {
   const visible = menu.filter(
     (d) =>
       (page !== "Favourites" || fav.includes(d.name)) &&
-      (diet === "All dishes" || d.veg === (diet === "Veg")) &&
+      (diet === "All dishes" ||
+        (diet === "Vegan"
+          ? d.vegan
+          : diet === "Keto"
+            ? d.keto
+            : d.veg === (diet === "Veg"))) &&
       (d.name + " " + d.ingredients)
         .toLowerCase()
         .includes(search.toLowerCase().trim()),
@@ -349,34 +404,43 @@ function App() {
             <div className="pitch">
               <div className="eyebrow">
                 <TicketPercent size={19} />
-                {orders.length ? "MEMBER REWARDS" : "WELCOME OFFER"}
+                {orders.length || gateway
+                  ? "MEMBER REWARDS"
+                  : "FIRST ORDER PERKS"}
               </div>
               <h1>
-                Fresh bites.
+                Feel good.
                 <br />
-                <em>Big rewards.</em>
+                <em>Eat fresh.</em>
               </h1>
               <p>
-                {orders.length
+                {orders.length || gateway
                   ? "Earn 2% in credits on every order."
-                  : "Get 10% off your first order + earn 2% in credits."}
+                  : "₹100 off your first order + ₹50 in wallet credits."}
               </p>
               <button
                 className="lime"
                 onClick={() =>
-                  show(orders.length ? "My credits" : "Welcome offer")
+                  show(
+                    (orders.length && user.walletGift) || gateway
+                      ? "My credits"
+                      : "Welcome offer",
+                  )
                 }
               >
-                {orders.length
+                {(orders.length && user.walletGift) || gateway
                   ? "View credits"
-                  : coupon
-                    ? "View my coupon"
+                  : user.walletGift
+                    ? "View reward"
                     : "Scratch & save"}{" "}
                 <ArrowUpRight size={19} />
               </button>
             </div>
             <div className="bowl">
-              <img src={all[0].photo} alt="Fresh salad bowl" />
+              <img
+                src={all.find((d) => d.image === "d18").photo}
+                alt="Korean bibimbap"
+              />
             </div>
             <svg
               className="art"
@@ -438,20 +502,22 @@ function App() {
             </div>
             <div className="line filters">
               <div className="row">
-                {["All dishes", "Veg", "Non-veg"].map((t, i) => {
-                  const Icon = [Utensils, Leaf, Drumstick][i];
-                  return (
-                    <button
-                      key={t}
-                      className="pill"
-                      aria-pressed={diet === t}
-                      onClick={() => filter(t)}
-                    >
-                      <Icon size={16} />
-                      {t}
-                    </button>
-                  );
-                })}
+                {["All dishes", "Veg", "Non-veg", "Vegan", "Keto"].map(
+                  (t, i) => {
+                    const Icon = [Utensils, Leaf, Drumstick, Sprout, Flame][i];
+                    return (
+                      <button
+                        key={t}
+                        className="pill"
+                        aria-pressed={diet === t}
+                        onClick={() => filter(t)}
+                      >
+                        <Icon size={16} />
+                        {t}
+                      </button>
+                    );
+                  },
+                )}
               </div>
               <label className="search">
                 <Search size={19} />
@@ -467,13 +533,7 @@ function App() {
             <div className="grid">
               {visible.map((d) => (
                 <article key={d.name}>
-                  <button
-                    className="photo"
-                    onClick={() => show(d)}
-                    aria-label={"View " + d.name}
-                  >
-                    <img src={d.photo} alt="" />
-                  </button>
+                  <Preview d={d} open={() => show(d)} />
                   <button
                     aria-label={"Favourite " + d.name}
                     className="heart"
@@ -497,7 +557,11 @@ function App() {
                       {d.name}
                     </button>
                     <div className="muted">
-                      {d.kcal} kcal &nbsp; · &nbsp; {d.macros[0]}g protein
+                      {d.vegan ? "Vegan" : d.veg ? "Vegetarian" : "Non-veg"}{" "}
+                      {d.keto ? " · Keto-style" : ""} ·{" "}
+                      {d.macros
+                        ? d.macros[0] + "g protein"
+                        : d.ingredients.split(",").slice(0, 2).join(", ")}
                     </div>
                     <div className="line">
                       <strong>₹{d.price}</strong>
@@ -547,11 +611,17 @@ function App() {
               <img className="detail" src={selected.photo} alt="" />
               <h4>
                 {selected.veg ? "Vegetarian" : "Non-vegetarian"} ·{" "}
-                {selected.kcal} kcal
+                {selected.kcal
+                  ? selected.kcal + " kcal"
+                  : selected.vegan
+                    ? "Vegan"
+                    : selected.keto
+                      ? "Keto-style"
+                      : "House recipe"}
               </h4>
               <p>{selected.ingredients}</p>
               <div className="nutrition">
-                {selected.macros.map((v, i) => (
+                {selected.macros?.map((v, i) => (
                   <div key={i}>
                     <b>{v}g</b>
                     {["Protein", "Carbs", "Fat", "Fibre"][i]}
@@ -570,8 +640,15 @@ function App() {
           {panel === "Welcome offer" && (
             <Offer
               done={orders.length > 0}
-              claimed={coupon}
-              unlock={() => update({ coupon: true })}
+              claimed={user.walletGift}
+              unlock={() => {
+                save((u) =>
+                  u.walletGift
+                    ? u
+                    : { ...u, walletGift: true, credits: u.credits + 5000 },
+                );
+                redeem(true);
+              }}
               close={() => show("")}
             />
           )}
@@ -631,20 +708,20 @@ function App() {
                     {qty(d)}
                   </div>
                 ))}
-                {!gateway && !orders.length && !coupon && (
+                {!gateway && !user.walletGift && (
                   <button
                     className="pill"
                     onClick={() => show("Welcome offer")}
                   >
-                    <TicketPercent /> Get 10% off
+                    <TicketPercent /> Scratch for ₹50
                   </button>
                 )}
                 <p className="line">
                   Subtotal <b>{money(total)}</b>
                 </p>
-                {!gateway && coupon && (
+                {!gateway && !orders.length && (
                   <p className="line">
-                    WELCOME10 <b>−{money(cost.discount)}</b>
+                    First order <b>−{money(cost.discount)}</b>
                   </p>
                 )}
                 {!gateway && credits > 0 && (

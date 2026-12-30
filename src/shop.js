@@ -21,10 +21,11 @@ export function answer(question, menu) {
   ].find((x) => q.includes(x));
   if (/credit|cashback|discount|scratch/.test(q))
     return {
-      text: "Reveal 10% off your first demo order. Earn 2% of the remaining total in credits, then redeem them in your next bag.",
+      text: "Get ₹100 off your first demo order and scratch for ₹50 in wallet credits. Earn 2% of the remaining total in credits, then redeem them in your next bag.",
     };
   if (
     !term &&
+    !q.includes("keto") &&
     !veg &&
     !non &&
     !/menu|available|today|dish|options|food|eat|meal|serve/.test(q)
@@ -35,6 +36,8 @@ export function answer(question, menu) {
   const dishes = menu.filter(
     (d) =>
       (veg === non || d.veg === veg) &&
+      (!q.includes("vegan") || d.vegan) &&
+      (!q.includes("keto") || d.keto) &&
       (!term || d.name.toLowerCase().includes(term)),
   );
   return {
@@ -53,7 +56,7 @@ export function answer(question, menu) {
 
 // Integer paise throughout, rounded once per reward.
 export function bill(total, offer, balance, use) {
-  const discount = offer ? Math.round(total * 0.1) : 0;
+  const discount = offer ? Math.min(total, 10000) : 0;
   const spent = use ? Math.min(balance, total - discount) : 0;
   const due = total - discount - spent;
   const earned = Math.round(due * 0.02);
